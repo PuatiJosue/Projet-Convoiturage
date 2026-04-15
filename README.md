@@ -143,6 +143,9 @@ move-together/
 
 ```sql
 -- Utilisateurs
+CREATE DATABASE covoiturage_db;
+USE covoiturage_db;
+
 CREATE TABLE users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nom VARCHAR(100) NOT NULL,
@@ -150,11 +153,17 @@ CREATE TABLE users (
     mot_de_passe VARCHAR(255) NOT NULL,
     telephone VARCHAR(20),
     role ENUM('passager', 'conducteur', 'administrateur') DEFAULT 'passager',
-    actif BOOLEAN DEFAULT TRUE,
     date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Trajets
+CREATE TABLE messages (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  sender VARCHAR(100),
+  receiver VARCHAR(100),
+  text TEXT,
+  date_envoi TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE trips (
     id INT AUTO_INCREMENT PRIMARY KEY,
     conducteur_id INT NOT NULL,
@@ -163,41 +172,118 @@ CREATE TABLE trips (
     date_depart DATETIME NOT NULL,
     places_disponibles INT NOT NULL,
     date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
     FOREIGN KEY (conducteur_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
--- Réservations
 CREATE TABLE reservations (
     id INT AUTO_INCREMENT PRIMARY KEY,
     trip_id INT NOT NULL,
     passager_id INT NOT NULL,
-    statut ENUM('en_attente', 'confirmé', 'refusé') DEFAULT 'en_attente',
+    statut ENUM('en_attente', 'acceptee', 'refusee') DEFAULT 'en_attente',
     date_reservation TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
     FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE CASCADE,
     FOREIGN KEY (passager_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
--- Messages
-CREATE TABLE messages (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    sender VARCHAR(100),
-    receiver VARCHAR(100),
-    text TEXT,
-    date_envoi TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
--- Notifications
 CREATE TABLE notifications (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     message TEXT NOT NULL,
     lu BOOLEAN DEFAULT FALSE,
     date_notification TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
-```
 
----
+
+-- Ajouter un conducteur
+INSERT INTO users (nom, email, mot_de_passe, role)
+VALUES ('jpuati', 'jpuati@mail.com', '1234', 'conducteur');
+-- Ajouter un administrateur
+INSERT INTO users (nom, email, mot_de_passe, role)
+VALUES ('tidjetkoceila2003', 'tidjetkoceila2003@gmail.com', 'admin123', 'administrateur');
+-- Ajouter un conducteur
+INSERT INTO users (nom, email, mot_de_passe, role)
+VALUES (' Abdirahman', 'Abdi@gmail.com', '543', 'conducteur');
+
+INSERT INTO trips (conducteur_id, lieu_depart, destination, date_depart, places_disponibles)
+VALUES
+(1, 'Ottawa', 'Toronto', '2026-03-06 12:00:00', 3),
+(2, 'Ottawa', 'Montréal', '2026-03-07 09:00:00', 3),
+(1, 'Ottawa', 'Québec', '2026-03-08 10:00:00', 4),
+(2, 'Ottawa', 'Gatineau', '2026-03-09 11:00:00', 3),
+(1, 'Ottawa', 'Kingston', '2026-03-10 12:00:00', 2),
+(2, 'Ottawa', 'Toronto', '2026-03-11 09:30:00', 3),
+(2, 'Ottawa', 'Montréal', '2026-03-12 10:30:00', 4),
+(2, 'Ottawa', 'Québec', '2026-03-13 11:15:00', 2),
+(2, 'Ottawa', 'Gatineau', '2026-03-14 12:30:00', 5),
+(1, 'Ottawa', 'Kingston', '2026-03-15 09:00:00', 3),
+(1, 'Ottawa', 'Toronto', '2026-03-16 10:00:00', 3),
+(2, 'Ottawa', 'Montréal', '2026-03-17 11:00:00', 2),
+(1, 'Ottawa', 'Québec', '2026-03-18 12:15:00', 4),
+(2, 'Ottawa', 'Gatineau', '2026-03-19 09:30:00', 3),
+(1, 'Ottawa', 'Kingston', '2026-03-20 10:45:00', 2),
+(2, 'Ottawa', 'Toronto', '2026-03-21 11:30:00', 4),
+(1, 'Ottawa', 'Montréal', '2026-03-22 12:00:00', 3),
+(2, 'Ottawa', 'Québec', '2026-03-23 09:15:00', 2),
+(1, 'Ottawa', 'Gatineau', '2026-03-24 10:30:00', 5),
+(2, 'Ottawa', 'Kingston', '2026-03-25 11:45:00', 3);
+
+INSERT INTO users (nom, email, mot_de_passe, role) VALUES 
+('Gedeon', 'gedeon@mail.com', '1234', 'passager'),
+('Marcello', 'marcello@mail.com', '1234', 'passager'),
+('Caleb', 'caleb@mail.com', '1234', 'passager'),
+('Gladice', 'gladice@mail.com', '1234', 'passager');
+
+ALTER TABLE reservations 
+MODIFY COLUMN statut ENUM('en_attente','confirmé','refusé') 
+DEFAULT 'en_attente';
+
+SET SQL_SAFE_UPDATES = 0;
+
+UPDATE users SET mot_de_passe = '$2b$10$3BfJiCw8SHfZ.aOzVpr0Wu7AkCZ/fSKyW83BcLB2ZqDOrFmjHJJyG'
+WHERE mot_de_passe = '1234';
+
+SET SQL_SAFE_UPDATES = 0;
+UPDATE users SET mot_de_passe = '$2b$10$3BfJiCw8SHfZ.aOzVpr0Wu7AkCZ/fSKyW83BcLB2ZqDOrFmjHJJyG' 
+WHERE role = 'administrateur';
+
+UPDATE users SET mot_de_passe = '$2b$10$3BfJiCw8SHfZ.aOzVpr0Wu7AkCZ/fSKyW83BcLB2ZqDOrFmjHJJyG'
+WHERE mot_de_passe = '543';
+
+SET SQL_SAFE_UPDATES = 0;
+UPDATE users SET mot_de_passe = '$2b$10$3BfJiCw8SHfZ.aOzVpr0Wu7AkCZ/fSKyW83BcLB2ZqDOrFmjHJJyG' 
+WHERE nom = 'Abdirahman';
+
+ALTER TABLE trips ADD COLUMN prix DECIMAL(10,2) DEFAULT 0.00;
+
+SET SQL_SAFE_UPDATES = 0;
+Update users SET email = 'jpuati300@hotmail.com' WHERE nom = 'jpuati';
+
+SELECT * FROM users;
+SELECT * FROM trips;
+DELETE FROM trips WHERE conducteur_id = 3;
+#Verification en montrant le nom du conducteur associe.
+SELECT trips.id, users.nom, trips.lieu_depart, trips.destination
+FROM trips
+JOIN users ON trips.conducteur_id = users.id;
+
+CREATE USER 'covoiturage'@'localhost' IDENTIFIED BY '1234';
+
+GRANT ALL PRIVILEGES ON covoiturage_db.* TO 'covoiturage'@'localhost';
+
+ALTER TABLE users ADD COLUMN actif BOOLEAN DEFAULT TRUE;
+
+FLUSH PRIVILEGES;
+
+CREATE USER 'appuser'@'localhost' IDENTIFIED BY '1234';
+
+GRANT ALL PRIVILEGES ON covoiturage_db.* TO 'appuser'@'localhost';
+
+FLUSH PRIVILEGES;
+
 
 ## Installation et démarrage
 
