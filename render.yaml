@@ -1,0 +1,54 @@
+# Déploiement du backend Express sur Render (https://render.com)
+#
+# Render ne fournit pas de MySQL géré : la base doit être hébergée ailleurs
+# (TiDB Cloud Serverless, Aiven, Clever Cloud…) et fournie via DATABASE_URL.
+# lib/db.js active automatiquement SSL lorsque DATABASE_URL est utilisée,
+# ce qu'exigent ces fournisseurs externes.
+#
+# Les valeurs marquées `sync: false` ne sont PAS versionnées : Render les
+# demande à la création du service, ou se règlent dans l'onglet Environment.
+
+services:
+  - type: web
+    name: move-together-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile.backend
+    plan: free
+    region: ohio
+    branch: master
+
+    # Le healthcheck évite que Render considère le service comme défaillant
+    # pendant le démarrage à froid du palier gratuit.
+    healthCheckPath: /
+
+    envVars:
+      - key: NODE_ENV
+        value: production
+
+      # Render injecte lui-même le port d'écoute ; server.js lit process.env.PORT.
+      - key: PORT
+        value: 4000
+
+      # Secret de signature des JWT : généré par Render, jamais dans le dépôt.
+      - key: JWT_SECRET
+        generateValue: true
+
+      # Chaîne de connexion MySQL complète, ex :
+      # mysql://utilisateur:motdepasse@hote:4000/covoiturage_db
+      - key: DATABASE_URL
+        sync: false
+
+      - key: STRIPE_SECRET_KEY
+        sync: false
+
+      - key: EMAIL_USER
+        sync: false
+      - key: EMAIL_PASS
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+
+      # Domaines autorisés par CORS : y mettre l'URL Vercel une fois connue,
+      # séparés par des virgules. Sans cela le frontend sera bloqué.
+      - key: ALLOWED_ORIGINS
+        sync: false

@@ -279,11 +279,13 @@ Tests d'intégration de l'API avec Jest et Supertest.
 
 L'application se déploie en deux services, car le backend maintient des connexions WebSocket persistantes (Socket.io) incompatibles avec un hébergement serverless.
 
-| Composant | Hébergeur |
-|---|---|
-| Frontend Next.js | Vercel |
-| Backend Express + Socket.io | Railway |
-| MySQL | Railway (ou tout MySQL géré) |
+| Composant | Hébergeur | Configuration |
+|---|---|---|
+| Frontend Next.js | Vercel | détection automatique |
+| Backend Express + Socket.io | Render | [`render.yaml`](render.yaml) |
+| MySQL | fournisseur externe | via `DATABASE_URL` |
+
+> Render ne propose pas de MySQL géré : la base est hébergée séparément (TiDB Cloud, Aiven, Clever Cloud…). `lib/db.js` bascule automatiquement en connexion SSL lorsque `DATABASE_URL` est fournie, ce qu'exigent ces fournisseurs. Une configuration [`railway.json`](railway.json) est également incluse pour un déploiement sur Railway, qui fournit MySQL nativement.
 
 **Ordre de déploiement :**
 
@@ -291,6 +293,8 @@ L'application se déploie en deux services, car le backend maintient des connexi
 2. Déployer le backend et renseigner ses variables d'environnement → récupérer son URL publique.
 3. Déployer le frontend sur Vercel avec `NEXT_PUBLIC_API_URL` pointant vers cette URL.
 4. Ajouter le domaine Vercel à `ALLOWED_ORIGINS` du backend, puis redémarrer celui-ci.
+
+Les variables `NEXT_PUBLIC_*` étant figées dans le bundle au moment de la compilation, l'étape 2 doit précéder l'étape 3.
 
 ---
 
