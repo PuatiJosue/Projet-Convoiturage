@@ -14,7 +14,10 @@ services:
     runtime: docker
     dockerfilePath: ./Dockerfile.backend
     plan: free
-    region: ohio
+    # Même région que l'instance TiDB Cloud (AWS us-west-2) : héberger le
+    # backend et la base sur des côtes opposées ajouterait ~60 ms à chaque
+    # requête SQL, ce qui se cumule vite sur une page qui en enchaîne plusieurs.
+    region: oregon
     branch: master
 
     # Le healthcheck évite que Render considère le service comme défaillant
