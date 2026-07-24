@@ -1,315 +1,116 @@
-"use client";
+﻿"use client";
 
-/**
- * @page Mes Réservations (Passager)
- * @description Cette page affiche toutes les réservations effectuées par le passager connecté.
- * Elle lui permet également d'annuler une réservation existante.
- */
-
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import ParticleBackground from "@/components/ParticleBackground";
+import StatusBadge from "@/components/StatusBadge";
+import { API_URL, authHeaders } from "@/lib/api";
+import { useLanguage } from "@/contexts/LanguageContext";
 
-// ============================================================
-// TYPES
-// ============================================================
+interface Reservation { id: number; passager: string; destination: string; statut: string; }
+interface User { id: number; nom: string; role: string; }
 
-/**
- * Ce type représente la structure d'une réservation retournée par l'API.
- * Elle contient l'identifiant de la réservation, le nom du passager,
- * la destination du trajet et le statut actuel de la réservation.
- */
-interface Reservation {
-  id: number;
-  passager: string;
-  destination: string;
-  statut: string;
-}
-
-/**
- * Ce type représente la structure de l'utilisateur connecté,
- * récupéré depuis le localStorage au chargement de la page.
- */
-interface User {
-  id: number;
-  nom: string;
-  role: string;
-}
-
-// ============================================================
-// COMPOSANT PRINCIPAL
-// ============================================================
-
-export default function MesReservations() {
-
-  // Cette variable d'état contient la liste des réservations du passager connecté.
+export default function MesReservationsPassager() {
   const [reservations, setReservations] = useState<Reservation[]>([]);
-
-  // Cette variable d'état contient le message de confirmation affiché après une annulation.
   const [message, setMessage] = useState("");
-
-  // Ce hook permet de rediriger l'utilisateur vers une autre page si nécessaire.
+  const [messageOk, setMessageOk] = useState(true);
   const router = useRouter();
-
-  // ============================================================
-  // CHARGEMENT DES RÉSERVATIONS AU MONTAGE DU COMPOSANT
-  // ============================================================
+  const { t } = useLanguage();
 
   useEffect(() => {
-    /**
-     * Cette fonction vérifie si l'utilisateur est bien connecté en tant que passager.
-     * Si ce n'est pas le cas, il est automatiquement redirigé vers la page de connexion.
-     * Si l'utilisateur est valide, on récupère toutes ses réservations depuis le serveur.
-     */
     const user: User = JSON.parse(localStorage.getItem("user") || "null");
-
-    if (!user || user.role !== "passager") {
-      // L'utilisateur n'est pas connecté ou n'a pas le bon rôle, on le redirige vers le login.
-      router.push("/login");
-      return;
-    }
-
+    if (!user || user.role !== "passager") { router.push("/login"); return; }
     chargerReservations(user.id);
-  }, []);
+  }, [router]);
 
-  // ============================================================
-  // FONCTION DE CHARGEMENT DES RÉSERVATIONS
-  // ============================================================
-
-  /**
-   * Cette fonction envoie une requête GET au serveur pour récupérer
-   * toutes les réservations associées à l'identifiant du passager connecté.
-   * @param passagerId - L'identifiant unique du passager connecté.
-   */
   const chargerReservations = (passagerId: number) => {
-    fetch(`http://localhost:4000/reservations/passager/${passagerId}`)
-      .then((res) => res.json())
-      .then((data) => setReservations(data))
-      .catch((err) =>
-        console.error("Une erreur est survenue lors du chargement des réservations :", err)
-      );
+    fetch(`${API_URL}/reservations/passager/${passagerId}`, { headers: authHeaders() })
+      .then((res) => res.json()).then((data) => setReservations(data))
+      .catch(console.error);
   };
 
-  // ============================================================
-  // FONCTION D'ANNULATION
-  // ============================================================
-
-  /**
-   * Cette fonction est appelée lorsque le passager clique sur le bouton Annuler.
-   * Elle envoie une requête DELETE au serveur pour supprimer la réservation choisie.
-   * Un message de confirmation est ensuite affiché pendant 3 secondes.
-   * @param reservationId - L'identifiant unique de la réservation à annuler.
-   */
   const annuler = async (reservationId: number) => {
-
     try {
-      // On envoie la demande de suppression au serveur pour cette réservation.
-      const res = await fetch(
-        `http://localhost:4000/reservations/${reservationId}`,
-        { method: "DELETE" }
-      );
-
+      const res = await fetch(`${API_URL}/reservations/${reservationId}`, { method: "DELETE", headers: authHeaders() });
       if (res.ok) {
-        // La réservation a été annulée avec succès, on met à jour la liste localement.
-        setMessage(" Réservation annulée avec succès !");
+        setMessage(t("myres.cancelOk")); setMessageOk(true);
         setTimeout(() => setMessage(""), 3000);
-
-        // On recharge la liste des réservations depuis le serveur.
         const user: User = JSON.parse(localStorage.getItem("user") || "null");
         chargerReservations(user.id);
-      } else {
-        // Une erreur est retournée par le serveur lors de l'annulation.
-        setMessage(" Erreur lors de l'annulation.");
-        setTimeout(() => setMessage(""), 3000);
-      }
-
-    } catch (err) {
-      // Une erreur de connexion au serveur est survenue lors de l'annulation.
-      console.error("Erreur lors de l'annulation :", err);
-      setMessage("Erreur de connexion au serveur.");
-      setTimeout(() => setMessage(""), 3000);
-    }
+      } else { setMessage(t("demandes-passager.errCancel")); setMessageOk(false); setTimeout(() => setMessage(""), 3000); }
+    } catch (err) { console.error(err); }
   };
 
-  // ============================================================
-  // FONCTION DE DÉCONNEXION
-  // ============================================================
-
-  /**
-   * Cette fonction déconnecte l'utilisateur en supprimant ses informations du localStorage.
-   * Une fois déconnecté, il est redirigé automatiquement vers la page de connexion.
-   */
-  const deconnecter = () => {
-    localStorage.removeItem("user");
-    router.push("/login");
-  };
-
-  // ============================================================
-  // RENDU DE LA PAGE
-  // ============================================================
+  const deconnecter = () => { localStorage.removeItem("user"); document.cookie = "mt_role=; path=/; max-age=0; SameSite=Lax"; router.push("/login"); };
 
   return (
-    <div style={{
-      minHeight: "100vh",
-      background: "linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #1a1a2e)",
-      backgroundSize: "400% 400%",
-      animation: "gradientBG 12s ease infinite",
-      fontFamily: "Arial",
-    }}>
+    <div style={{ minHeight: "100vh", background: "var(--bg-primary)", fontFamily: "'Inter', sans-serif", overflowX: "hidden" }}>
+      <ParticleBackground />
+      <div style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", overflow: "hidden" }}>
+        <div style={{ position: "absolute", width: 500, height: 500, top: -150, left: -100, borderRadius: "50%", background: "radial-gradient(circle,#7C3AED 0%,#4F46E5 50%,transparent 70%)", filter: "blur(80px)", opacity: 0.15 }} />
+        <div style={{ position: "absolute", width: 400, height: 400, bottom: -100, right: -50, borderRadius: "50%", background: "radial-gradient(circle,#EC4899 0%,#8B5CF6 50%,transparent 70%)", filter: "blur(80px)", opacity: 0.1, animation: "auroraFloat 6s ease-in-out infinite" }} />
+      </div>
+      <div style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", backgroundImage: "linear-gradient(rgba(124,58,237,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(124,58,237,0.03) 1px,transparent 1px)", backgroundSize: "60px 60px" }} />
 
-      {/* Injection des animations CSS nécessaires pour le fond animé et l'apparition des cartes. */}
-      <style>{`
-        @keyframes gradientBG {
-          0% { background-position: 0% 50%; }
-          50% { background-position: 100% 50%; }
-          100% { background-position: 0% 50%; }
-        }
-        @keyframes fadeInUp {
-          from { opacity: 0; transform: translateY(30px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .card {
-          animation: fadeInUp 0.5s ease forwards;
-        }
-        .btn-annuler:hover {
-          background-color: #b91c1c !important;
-          transform: scale(1.05);
-          transition: all 0.2s ease;
-        }
-      `}</style>
-
-      {/* ── Barre de navigation principale ── */}
-      {/* Cette barre affiche le nom de l'application ainsi que les liens de navigation du passager. */}
-      <nav style={{
-        background: "rgba(255,255,255,0.05)",
-        backdropFilter: "blur(10px)",
-        padding: "16px 32px",
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        borderBottom: "1px solid rgba(255,255,255,0.1)",
-      }}>
-        {/* Nom et logo de l'application. */}
-        <h1 style={{ color: "white", fontSize: "1.5rem", fontWeight: "bold" }}>
-          Move Together 🚗
-        </h1>
-
-        {/* Liens de navigation vers les différentes sections de l'application. */}
-        <div style={{ display: "flex", gap: "24px" }}>
-          <a href="/dashboard-passenger"
-            style={{ color: "rgba(255,255,255,0.8)", textDecoration: "none" }}>
-            Dashboard
-          </a>
-          <a href="/mes-reservations"
-            style={{ color: "white", textDecoration: "none", fontWeight: "bold" }}>
-            Mes réservations
-          </a>
-          {/* Ce bouton supprime la session de l'utilisateur et le redirige vers la page de connexion. */}
-          <button onClick={deconnecter}
-            style={{
-              color: "#ff6b6b",
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              fontSize: "16px",
-            }}>
-            Déconnexion
-          </button>
+      <nav style={{ position: "sticky", top: 0, zIndex: 50, background: "var(--bg-nav)", backdropFilter: "blur(20px)", borderBottom: "1px solid rgba(124,58,237,0.15)" }}>
+        <div style={{ maxWidth: 900, margin: "0 auto", padding: "0 24px", display: "flex", alignItems: "center", justifyContent: "space-between", height: 64 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: "linear-gradient(135deg,#7C3AED,#EC4899)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, color: "var(--text-primary)", fontSize: 12 }}>MT</div>
+            <span style={{ color: "var(--text-primary)", fontWeight: 800, fontSize: 16 }}>Move Together</span>
+          </div>
+          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <a href="/dashboard-passenger" style={{ color: "var(--text-secondary)", textDecoration: "none", padding: "7px 12px", borderRadius: 8, fontSize: 13 }}>{t("nav.dashboard")}</a>
+            <a href="/mes-reservations" style={{ color: "#A78BFA", textDecoration: "none", padding: "7px 12px", borderRadius: 8, fontSize: 13, fontWeight: 600, background: "rgba(124,58,237,0.12)" }}>{t("nav.myReservations")}</a>
+            <button onClick={deconnecter} style={{ color: "#F87171", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", borderRadius: 8, padding: "7px 14px", cursor: "pointer", fontSize: 13, fontWeight: 600 }}>{t("nav.logout")}</button>
+          </div>
         </div>
       </nav>
 
-      {/* ── Section principale du contenu ── */}
-      <div style={{ padding: "40px", maxWidth: "700px", margin: "0 auto" }}>
+      <div style={{ position: "relative", zIndex: 10, padding: "40px 24px", maxWidth: 700, margin: "0 auto" }}>
+        <div style={{ textAlign: "center", marginBottom: 36 }}>
+          <h2 style={{ color: "var(--text-primary)", fontSize: "1.9rem", fontWeight: 900, margin: "0 0 8px", letterSpacing: "-0.5px" }}>{t("myres.title")}</h2>
+          <p style={{ color: "rgba(167,139,250,0.6)", fontSize: 14, margin: 0 }}>{reservations.length} {reservations.length > 1 ? t("driver.resCountN") : t("driver.resCount1")}</p>
+        </div>
 
-        {/* Titre principal de la page des réservations. */}
-        <h2 style={{
-          color: "white",
-          fontSize: "2rem",
-          fontWeight: "bold",
-          marginBottom: "32px",
-          textAlign: "center",
-          textShadow: "0 0 20px rgba(255,255,255,0.3)",
-        }}>
-           Mes réservations
-        </h2>
-
-        {/* Ce bloc affiche un message temporaire de succès ou d'erreur après une annulation. */}
         {message && (
-          <div style={{
-            background: message.startsWith("")
-              ? "rgba(34,197,94,0.2)"
-              : "rgba(239,68,68,0.2)",
-            border: message.startsWith("")
-              ? "1px solid #22c55e"
-              : "1px solid #ef4444",
-            color: "white",
-            padding: "12px 24px",
-            borderRadius: "10px",
-            textAlign: "center",
-            marginBottom: "24px",
-          }}>
-            {message}
-          </div>
+          <div style={{ background: messageOk ? "rgba(34,197,94,0.1)" : "rgba(239,68,68,0.1)", border: `1px solid ${messageOk ? "rgba(34,197,94,0.3)" : "rgba(239,68,68,0.3)"}`, color: "var(--text-primary)", padding: "12px 20px", borderRadius: 12, textAlign: "center", marginBottom: 24, fontSize: 14 }}>{message}</div>
         )}
 
-        {/* Ce bloc s'affiche lorsque le passager n'a encore effectué aucune réservation. */}
         {reservations.length === 0 ? (
-          <p style={{ color: "rgba(255,255,255,0.6)", textAlign: "center", fontSize: "18px" }}>
-            Vous n'avez aucune réservation pour le moment.
-          </p>
+          <div style={{ textAlign: "center", padding: "60px 0", borderRadius: 16, background: "rgba(255,255,255,0.02)", border: "1px solid var(--border-card)" }}>
+            <p style={{ color: "var(--text-muted)", fontSize: 15 }}>{t("myres.noRes")}</p>
+            <a href="/dashboard-passenger" style={{ display: "inline-block", marginTop: 16, padding: "10px 24px", borderRadius: 10, background: "linear-gradient(135deg,#7C3AED,#EC4899)", color: "var(--text-primary)", textDecoration: "none", fontWeight: 700, fontSize: 14 }}>{t("myres.searchCta")}</a>
+          </div>
         ) : (
-
-          /* Cette liste affiche toutes les réservations actives du passager connecté. */
-          reservations.map((r) => (
-            <div
-              key={r.id}
-              className="card"
-              style={{
-                background: "rgba(255,255,255,0.08)",
-                backdropFilter: "blur(15px)",
-                borderRadius: "16px",
-                padding: "24px",
-                marginBottom: "16px",
-                border: "1px solid rgba(255,255,255,0.15)",
-                boxShadow: "0 8px 32px rgba(0,0,0,0.3)",
-              }}
-            >
-              {/* Affichage de la destination du trajet réservé. */}
-              <h3 style={{ color: "white", fontSize: "1.2rem", fontWeight: "bold", marginBottom: "10px" }}>
-                 Destination : {r.destination}
-              </h3>
-
-              {/* Affichage du statut actuel de la réservation. */}
-              <p style={{ color: "rgba(255,255,255,0.7)", marginBottom: "16px" }}>
-                 Statut : <span style={{
-                  color: r.statut === "confirmé" ? "#22c55e" : "#facc15",
-                  fontWeight: "bold"
-                }}>
-                  {r.statut}
-                </span>
-              </p>
-
-              {/* Ce bouton permet au passager d'annuler cette réservation. */}
-              <button
-                className="btn-annuler"
-                onClick={() => annuler(r.id)}
-                style={{
-                  backgroundColor: "#dc2626",
-                  color: "white",
-                  padding: "10px 20px",
-                  borderRadius: "8px",
-                  border: "none",
-                  cursor: "pointer",
-                  fontWeight: "bold",
-                  fontSize: "15px",
-                  width: "100%",
-                }}
-              >
-                 Annuler la réservation
-              </button>
-            </div>
-          ))
+          reservations.map((r) => <PassResCard key={r.id} r={r} onCancel={annuler} />)
         )}
       </div>
+
+      <style>{`@keyframes auroraFloat { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-20px); } }`}</style>
+    </div>
+  );
+}
+
+function PassResCard({ r, onCancel }: { r: Reservation; onCancel: (id: number) => void }) {
+  const [hovered, setHovered] = useState(false);
+  const { t } = useLanguage();
+  const badge = r.statut === "confirmé"
+    ? { color: "#22c55e", bg: "rgba(34,197,94,0.15)", border: "1px solid rgba(34,197,94,0.3)" }
+    : { color: "#F59E0B", bg: "rgba(245,158,11,0.15)", border: "1px solid rgba(245,158,11,0.3)" };
+
+  return (
+    <div
+      onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+      style={{ background: hovered ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.03)", backdropFilter: "blur(20px)", borderRadius: 16, padding: 20, marginBottom: 14, border: hovered ? "1px solid rgba(124,58,237,0.35)" : "1px solid rgba(255,255,255,0.07)", boxShadow: hovered ? "0 20px 40px rgba(124,58,237,0.1)" : "0 4px 16px rgba(0,0,0,0.2)", transition: "all 0.3s", position: "relative", overflow: "hidden" }}
+    >
+      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 1, background: hovered ? "linear-gradient(90deg,transparent,#7C3AED,#EC4899,transparent)" : "transparent", transition: "all 0.3s" }} />
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
+        <h3 style={{ color: "var(--text-primary)", fontSize: 16, fontWeight: 700, margin: 0 }}>{t("demandes-passager.destination")} : <span style={{ color: "#A78BFA" }}>{r.destination}</span></h3>
+        <span style={{ background: badge.bg, color: badge.color, border: badge.border, padding: "3px 12px", borderRadius: 20, fontSize: 12, fontWeight: 700, flexShrink: 0, marginLeft: 8 }}>{r.statut}</span>
+      </div>
+      <button onClick={() => onCancel(r.id)} style={{ width: "100%", padding: "10px", borderRadius: 10, border: "1px solid rgba(239,68,68,0.3)", background: "rgba(239,68,68,0.08)", color: "#F87171", fontWeight: 700, fontSize: 13, cursor: "pointer", transition: "all 0.3s" }}>
+        {t("demandes-passager.cancelBtn")}
+      </button>
     </div>
   );
 }

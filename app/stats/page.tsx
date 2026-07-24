@@ -1,324 +1,116 @@
-"use client";
+﻿"use client";
 
-/**
- * @page Statistiques Conducteur
- * @description Cette page affiche les statistiques personnelles du conducteur connecté,
- * incluant le nombre de trajets publiés, les revenus totaux, les réservations confirmées
- * et le nombre de passagers transportés.
- */
-
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, type ComponentType } from "react";
 import { useRouter } from "next/navigation";
+import { LogOut, Car, CalendarCheck, Users, DollarSign } from "lucide-react";
+import ParticleBackground from "@/components/ParticleBackground";
+import AnimatedNumber from "@/components/AnimatedNumber";
+import { API_URL, authHeaders } from "@/lib/api";
+import { useLanguage } from "@/contexts/LanguageContext";
 
-// ============================================================
-// TYPES
-// ============================================================
-
-/**
- * Ce type représente la structure des statistiques retournées par l'API.
- */
-interface Stats {
-  total_trajets: number;
-  revenus_totaux: number;
-  total_reservations: number;
-  total_passagers: number;
-}
-
-/**
- * Ce type représente la structure de l'utilisateur connecté.
- */
-interface User {
-  id: number;
-  nom: string;
-  role: string;
-}
-
-// ============================================================
-// COMPOSANT PRINCIPAL
-// ============================================================
+interface Stats { total_trajets: number; revenus_totaux: number; total_reservations: number; total_passagers: number; }
+interface User { id: number; nom: string; role: string; }
 
 export default function StatsConducteur() {
-
-  // Cette variable d'état contient les statistiques du conducteur connecté.
   const [stats, setStats] = useState<Stats | null>(null);
-
-  // Cette variable d'état contient les informations du conducteur connecté.
   const [user, setUser] = useState<User | null>(null);
-
-  // Cette variable d'état indique si les données sont en cours de chargement.
   const [chargement, setChargement] = useState(true);
-
-  // Ce hook permet de rediriger l'utilisateur vers une autre page si nécessaire.
   const router = useRouter();
-
-  // ============================================================
-  // CHARGEMENT DES DONNÉES AU MONTAGE DU COMPOSANT
-  // ============================================================
+  const { t } = useLanguage();
 
   useEffect(() => {
-    /**
-     * Cette fonction vérifie si l'utilisateur est bien connecté en tant que conducteur.
-     * Si ce n'est pas le cas, il est automatiquement redirigé vers la page de connexion.
-     * Si l'utilisateur est valide, on récupère ses statistiques depuis le serveur.
-     */
-    const userStocke: User = JSON.parse(localStorage.getItem("user") || "null");
+    const u: User = JSON.parse(localStorage.getItem("user") || "null");
+    if (!u || u.role !== "conducteur") { router.push("/login"); return; }
+    setUser(u);
+    fetch(`${API_URL}/stats/conducteur/${u.id}`, { headers: authHeaders() })
+      .then((res) => res.json()).then((data) => { setStats(data); setChargement(false); })
+      .catch((err) => { console.error(err); setChargement(false); });
+  }, [router]);
 
-    if (!userStocke || userStocke.role !== "conducteur") {
-      router.push("/login");
-      return;
-    }
+  const deconnecter = () => { localStorage.removeItem("user"); document.cookie = "mt_role=; path=/; max-age=0; SameSite=Lax"; router.push("/login"); };
 
-    setUser(userStocke);
-
-    // On récupère les statistiques du conducteur depuis le serveur.
-    fetch(`http://localhost:4000/stats/conducteur/${userStocke.id}`)
-      .then((res) => res.json())
-      .then((data) => {
-        setStats(data);
-        setChargement(false);
-      })
-      .catch((err) => {
-        console.error("Erreur chargement statistiques :", err);
-        setChargement(false);
-      });
-
-  }, []);
-
-  // ============================================================
-  // FONCTION DE DÉCONNEXION
-  // ============================================================
-
-  /**
-   * Cette fonction déconnecte l'utilisateur en supprimant ses informations du localStorage.
-   * Une fois déconnecté, il est redirigé automatiquement vers la page de connexion.
-   */
-  const deconnecter = () => {
-    localStorage.removeItem("user");
-    router.push("/login");
-  };
-
-  // ============================================================
-  // RENDU DE LA PAGE
-  // ============================================================
+  const kpis = stats ? [
+    { label: t("stats.kpi.trips"),        value: stats.total_trajets,                               suffix: "", gradient: "linear-gradient(135deg,#22c55e,#16a34a)", glow: "rgba(34,197,94,0.5)",   accent: "#34D399", icon: Car },
+    { label: t("stats.kpi.reservations"), value: stats.total_reservations,                          suffix: "", gradient: "linear-gradient(135deg,#a855f7,#7c3aed)", glow: "rgba(168,85,247,0.5)", accent: "#C084FC", icon: CalendarCheck },
+    { label: t("stats.kpi.passengers"),   value: stats.total_passagers,                             suffix: "", gradient: "linear-gradient(135deg,#06b6d4,#3b82f6)", glow: "rgba(6,182,212,0.5)",  accent: "#67E8F9", icon: Users },
+    { label: t("stats.kpi.revenue"),      value: Math.round(Number(stats.revenus_totaux || 0)),     suffix: " $", gradient: "linear-gradient(135deg,#f59e0b,#f97316)", glow: "rgba(245,158,11,0.5)", accent: "#FCD34D", icon: DollarSign },
+  ] : [];
 
   return (
-    <div style={{
-      minHeight: "100vh",
-      background: "linear-gradient(135deg, #1e3a5f 0%, #0f2027 100%)",
-      fontFamily: "'Arial', sans-serif",
-    }}>
+    <div style={{ minHeight: "100vh", background: "var(--bg-primary)", fontFamily: "'Inter', sans-serif", overflowX: "hidden" }}>
+      <ParticleBackground colors={["34,197,94", "6,182,212"]} connectionColor="34,197,94" />
+      <div style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", overflow: "hidden" }}>
+        <div style={{ position: "absolute", width: 500, height: 500, top: -150, left: -100, borderRadius: "50%", background: "radial-gradient(circle,#22c55e 0%,#059669 50%,transparent 70%)", filter: "blur(80px)", opacity: 0.15 }} />
+        <div style={{ position: "absolute", width: 400, height: 400, bottom: -100, right: -50, borderRadius: "50%", background: "radial-gradient(circle,#06b6d4 0%,#3b82f6 50%,transparent 70%)", filter: "blur(80px)", opacity: 0.1, animation: "auroraFloat 6s ease-in-out infinite" }} />
+      </div>
+      <div style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", backgroundImage: "linear-gradient(rgba(34,197,94,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(34,197,94,0.03) 1px,transparent 1px)", backgroundSize: "60px 60px" }} />
 
-      <style>{`
-        @keyframes fadeInUp {
-          from { opacity: 0; transform: translateY(20px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .stat-card {
-          animation: fadeInUp 0.4s ease forwards;
-          transition: transform 0.2s ease;
-        }
-        .stat-card:hover {
-          transform: translateY(-4px);
-        }
-        @media (max-width: 768px) {
-          .nav-links {
-            display: none !important;
-          }
-          .stats-grid {
-            grid-template-columns: 1fr 1fr !important;
-            gap: 12px !important;
-          }
-          .content-padding {
-            padding: 20px 16px !important;
-          }
-        }
-      `}</style>
-
-      {/* ── Barre de navigation principale ── */}
-      <nav style={{
-        background: "rgba(0,0,0,0.4)",
-        backdropFilter: "blur(12px)",
-        padding: "14px 24px",
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        borderBottom: "1px solid rgba(255,255,255,0.08)",
-        position: "sticky",
-        top: 0,
-        zIndex: 100,
-      }}>
-
-        {/* Nom de l'application. */}
-        <h1 style={{ color: "white", fontSize: "1.2rem", fontWeight: "bold", margin: 0 }}>
-          Move Together
-        </h1>
-
-        {/* Liens de navigation vers les sections principales. */}
-        <div className="nav-links" style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-          <a href="/dashboard-driver"
-            style={{ color: "rgba(255,255,255,0.7)", textDecoration: "none", padding: "6px 12px", borderRadius: "8px", fontSize: "14px" }}>
-            Tableau de bord
-          </a>
-          <a href="/publier"
-            style={{ color: "rgba(255,255,255,0.7)", textDecoration: "none", padding: "6px 12px", borderRadius: "8px", fontSize: "14px" }}>
-            Publier
-          </a>
-          <a href="/mes-trajets"
-            style={{ color: "rgba(255,255,255,0.7)", textDecoration: "none", padding: "6px 12px", borderRadius: "8px", fontSize: "14px" }}>
-            Mes trajets
-          </a>
-          <a href="/stats"
-            style={{ color: "white", textDecoration: "none", padding: "6px 12px", borderRadius: "8px", fontSize: "14px", fontWeight: "600", background: "rgba(255,255,255,0.1)" }}>
-            Statistiques
-          </a>
-          {/* Ce bouton déconnecte le conducteur et le redirige vers la page de connexion. */}
-          <button onClick={deconnecter}
-            style={{
-              color: "#f87171",
-              background: "none",
-              border: "1px solid rgba(248,113,113,0.3)",
-              borderRadius: "8px",
-              padding: "6px 14px",
-              cursor: "pointer",
-              fontSize: "13px",
-              fontWeight: "600",
-            }}>
-            Déconnexion
-          </button>
+      <nav style={{ position: "sticky", top: 0, zIndex: 50, background: "var(--bg-nav)", backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)", borderBottom: "1px solid rgba(34,197,94,0.15)" }}>
+        <div style={{ maxWidth: 900, margin: "0 auto", padding: "0 24px", display: "flex", alignItems: "center", justifyContent: "space-between", height: 64 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: "linear-gradient(135deg,#22c55e,#06b6d4)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, color: "var(--text-primary)", fontSize: 12 }}>MT</div>
+            <span style={{ color: "var(--text-primary)", fontWeight: 800, fontSize: 16 }}>Move Together</span>
+          </div>
+          <div className="page-nav-links">
+            {[
+              { href: "/dashboard-driver", label: t("nav.dashboard") },
+              { href: "/publier", label: t("nav.publish") },
+              { href: "/mes-trajets", label: t("nav.myTrips") },
+            ].map(l => (
+              <a key={l.href} href={l.href} style={{ color: "var(--text-secondary)", textDecoration: "none", padding: "7px 12px", borderRadius: 8, fontSize: 13 }}>{l.label}</a>
+            ))}
+            <a href="/stats" style={{ color: "#22c55e", textDecoration: "none", padding: "7px 12px", borderRadius: 8, fontSize: 13, fontWeight: 600, background: "rgba(34,197,94,0.1)" }}>{t("nav.stats")}</a>
+            <button onClick={deconnecter} style={{ display: "flex", alignItems: "center", gap: 6, color: "#F87171", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", borderRadius: 8, padding: "7px 14px", cursor: "pointer", fontSize: 13, fontWeight: 600 }}><LogOut size={14} /> {t("nav.logout")}</button>
+          </div>
         </div>
       </nav>
 
-      {/* ── Section principale ── */}
-      <div className="content-padding" style={{ padding: "40px 24px", maxWidth: "900px", margin: "0 auto" }}>
-
-        {/* Titre et message de bienvenue. */}
-        <div style={{ textAlign: "center", marginBottom: "40px" }}>
-          <h2 style={{
-            color: "white",
-            fontSize: "1.8rem",
-            fontWeight: "bold",
-            margin: "0 0 8px 0",
-          }}>
-            Mes statistiques
-          </h2>
-          <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "14px", margin: 0 }}>
-            Bonjour {user?.nom} — voici un résumé de votre activité sur Move Together
-          </p>
+      <div style={{ position: "relative", zIndex: 10, padding: "40px 24px", maxWidth: 900, margin: "0 auto" }}>
+        <div style={{ textAlign: "center", marginBottom: 48 }}>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "6px 16px", borderRadius: 20, background: "rgba(34,197,94,0.12)", border: "1px solid rgba(34,197,94,0.3)", color: "#22c55e", fontSize: 11, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase", marginBottom: 16 }}>
+            <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#22c55e", boxShadow: "0 0 6px #22c55e", display: "inline-block" }} />
+            {t("driver.badge")}
+          </div>
+          <h2 style={{ color: "var(--text-primary)", fontSize: "1.9rem", fontWeight: 900, margin: "0 0 8px", letterSpacing: "-0.5px" }}>{t("stats.title")}</h2>
+          <p style={{ color: "rgba(34,197,94,0.6)", fontSize: 14, margin: 0 }}>{t("stats.hello")} {user?.nom} {t("stats.subtitleSuffix")}</p>
         </div>
 
-        {/* Affichage pendant le chargement des données. */}
         {chargement ? (
-          <p style={{ color: "rgba(255,255,255,0.5)", textAlign: "center" }}>
-            Chargement des statistiques...
-          </p>
+          <p style={{ color: "var(--text-tertiary)", textAlign: "center" }}>{t("stats.loading")}</p>
         ) : (
-
-          <div
-            className="stats-grid"
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
-              gap: "20px",
-              marginBottom: "40px",
-            }}
-          >
-
-            {/* Carte affichant le nombre total de trajets publiés par le conducteur. */}
-            <div
-              className="stat-card"
-              style={{
-                background: "rgba(59,130,246,0.15)",
-                border: "1px solid rgba(59,130,246,0.3)",
-                borderRadius: "16px",
-                padding: "24px",
-                textAlign: "center",
-              }}
-            >
-              <p style={{ color: "#3b82f6", fontSize: "3rem", fontWeight: "bold", margin: "0 0 8px 0" }}>
-                {stats?.total_trajets}
-              </p>
-              <p style={{ color: "rgba(255,255,255,0.7)", fontSize: "14px", margin: 0 }}>
-                Trajets publiés
-              </p>
-            </div>
-
-            {/* Carte affichant le nombre total de réservations confirmées. */}
-            <div
-              className="stat-card"
-              style={{
-                background: "rgba(168,85,247,0.15)",
-                border: "1px solid rgba(168,85,247,0.3)",
-                borderRadius: "16px",
-                padding: "24px",
-                textAlign: "center",
-                animationDelay: "0.1s",
-              }}
-            >
-              <p style={{ color: "#a855f7", fontSize: "3rem", fontWeight: "bold", margin: "0 0 8px 0" }}>
-                {stats?.total_reservations}
-              </p>
-              <p style={{ color: "rgba(255,255,255,0.7)", fontSize: "14px", margin: 0 }}>
-                Réservations confirmées
-              </p>
-            </div>
-
-            {/* Carte affichant le nombre total de passagers transportés. */}
-            <div
-              className="stat-card"
-              style={{
-                background: "rgba(34,197,94,0.15)",
-                border: "1px solid rgba(34,197,94,0.3)",
-                borderRadius: "16px",
-                padding: "24px",
-                textAlign: "center",
-                animationDelay: "0.2s",
-              }}
-            >
-              <p style={{ color: "#22c55e", fontSize: "3rem", fontWeight: "bold", margin: "0 0 8px 0" }}>
-                {stats?.total_passagers}
-              </p>
-              <p style={{ color: "rgba(255,255,255,0.7)", fontSize: "14px", margin: 0 }}>
-                Passagers transportés
-              </p>
-            </div>
-
-            {/* Carte affichant les revenus totaux générés par le conducteur. */}
-            <div
-              className="stat-card"
-              style={{
-                background: "rgba(245,158,11,0.15)",
-                border: "1px solid rgba(245,158,11,0.3)",
-                borderRadius: "16px",
-                padding: "24px",
-                textAlign: "center",
-                animationDelay: "0.3s",
-              }}
-            >
-              <p style={{ color: "#f59e0b", fontSize: "3rem", fontWeight: "bold", margin: "0 0 8px 0" }}>
-                {Number(stats?.revenus_totaux || 0).toFixed(2)} $
-              </p>
-              <p style={{ color: "rgba(255,255,255,0.7)", fontSize: "14px", margin: 0 }}>
-                Revenus totaux
-              </p>
-            </div>
-
+          <div className="kpi-grid" style={{ marginBottom: 40 }}>
+            {kpis.map((kpi, i) => <KPICard key={i} kpi={kpi} />)}
           </div>
         )}
 
-        {/* Message informatif sur les revenus. */}
-        <div style={{
-          background: "rgba(245,158,11,0.08)",
-          border: "1px solid rgba(245,158,11,0.2)",
-          borderRadius: "12px",
-          padding: "16px 20px",
-          textAlign: "center",
-        }}>
-          <p style={{ color: "rgba(255,255,255,0.6)", fontSize: "13px", margin: 0 }}>
-            Les revenus sont calculés automatiquement selon le prix de chaque trajet publié.
-            Vous pouvez définir le prix lors de la publication d'un trajet.
-          </p>
+        <div style={{ background: "rgba(245,158,11,0.05)", border: "1px solid rgba(245,158,11,0.2)", borderRadius: 14, padding: "16px 20px", textAlign: "center" }}>
+          <p style={{ color: "var(--text-tertiary)", fontSize: 13, margin: 0 }}>{t("stats.revenueNote")}</p>
         </div>
+      </div>
 
+      <style>{`@keyframes auroraFloat { 0%,100% { transform:translateY(0) scale(1); } 50% { transform:translateY(-30px) scale(1.05); } }`}</style>
+    </div>
+  );
+}
+
+function KPICard({ kpi }: { kpi: { label: string; value: number; suffix: string; gradient: string; glow: string; accent: string; icon: ComponentType<{ size?: number; color?: string; strokeWidth?: number }> } }) {
+  const [hovered, setHovered] = useState(false);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const ref = useRef<HTMLDivElement>(null);
+
+  return (
+    <div ref={ref} style={{ perspective: "1000px" }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseMove={(e) => { if (!ref.current) return; const rect = ref.current.getBoundingClientRect(); setTilt({ x: ((e.clientX - rect.left) / rect.width - 0.5) * 20, y: -((e.clientY - rect.top) / rect.height - 0.5) * 20 }); }}
+      onMouseLeave={() => { setHovered(false); setTilt({ x: 0, y: 0 }); }}
+    >
+      <div style={{ borderRadius: 16, padding: 24, position: "relative", cursor: "default", transform: `rotateX(${tilt.y}deg) rotateY(${tilt.x}deg) scale(${hovered ? 1.05 : 1})`, transformStyle: "preserve-3d", background: "var(--bg-card)", backdropFilter: "blur(20px)", border: `1px solid rgba(255,255,255,${hovered ? 0.15 : 0.07})`, boxShadow: hovered ? `0 25px 60px ${kpi.glow}, inset 0 1px 0 rgba(255,255,255,0.1)` : "0 8px 32px rgba(0,0,0,0.3)", transition: "all 0.3s cubic-bezier(0.23,1,0.32,1)" }}>
+        <div style={{ width: 48, height: 48, borderRadius: 12, background: kpi.gradient, boxShadow: `0 8px 24px ${kpi.glow}`, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 16 }}><kpi.icon size={22} color="white" strokeWidth={2.5} /></div>
+        <div style={{ fontSize: 44, fontWeight: 900, color: kpi.accent, textShadow: `0 0 30px ${kpi.glow}`, lineHeight: 1 }}>
+          <AnimatedNumber target={kpi.value} suffix={kpi.suffix} />
+        </div>
+        <div style={{ color: "var(--text-tertiary)", fontSize: 13, fontWeight: 500, marginTop: 6 }}>{kpi.label}</div>
+        <div style={{ position: "absolute", bottom: 0, left: 24, right: 24, height: 1, background: `linear-gradient(90deg,transparent,${kpi.glow},transparent)` }} />
       </div>
     </div>
   );
