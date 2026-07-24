@@ -33,6 +33,15 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# logs de dev (générés localement, aucun intérêt dans le dépôt)
+*.log
+
+# dumps de base : contiennent de VRAIES données utilisateurs (emails, hashs).
+# Ne jamais publier. On garde volontairement schema.sql et les migrations,
+# qui eux documentent la structure sans exposer de données.
+database/backup*.sql
+database/*dump*.sql
+
 # vercel
 .vercel
 
