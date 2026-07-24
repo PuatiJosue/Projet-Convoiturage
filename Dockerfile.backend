@@ -1,0 +1,36 @@
+# syntax=docker/dockerfile:1.7
+
+# ===== Stage 1: deps =====
+FROM node:20-alpine AS deps
+WORKDIR /app
+RUN apk add --no-cache libc6-compat python3 make g++
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts \
+ && npm rebuild bcrypt
+
+# ===== Stage 2: runner =====
+FROM node:20-alpine AS runner
+WORKDIR /app
+
+RUN apk add --no-cache libc6-compat \
+ && addgroup --system --gid 1001 nodejs \
+ && adduser --system --uid 1001 backend
+
+ENV NODE_ENV=production
+ENV PORT=4000
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY --chown=backend:nodejs package.json package-lock.json ./
+COPY --chown=backend:nodejs server.js ./
+COPY --chown=backend:nodejs lib ./lib
+COPY --chown=backend:nodejs routes ./routes
+COPY --chown=backend:nodejs socket ./socket
+COPY --chown=backend:nodejs database ./database
+
+# Dossier pour uploads runtime (photos voitures, etc.)
+RUN mkdir -p /app/public/uploads && chown -R backend:nodejs /app/public
+
+USER backend
+EXPOSE 4000
+
+CMD ["node", "server.js"]
