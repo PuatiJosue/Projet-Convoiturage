@@ -87,14 +87,44 @@ CREATE TABLE IF NOT EXISTS notifications (
 -- =====================
 -- MESSAGES (Chat)
 -- =====================
+-- sender/receiver stockent le NOM de l'utilisateur (et non son id) : c'est
+-- ainsi que le chat les envoie et les recherche (socket/chat.js,
+-- GET /messages/:userA/:userB). Pas de cle etrangere pour cette raison.
 CREATE TABLE IF NOT EXISTS messages (
   id         INT AUTO_INCREMENT PRIMARY KEY,
-  sender     INT       NOT NULL,
-  receiver   INT       NOT NULL,
-  text       TEXT      NOT NULL,
-  date_envoi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (sender)   REFERENCES users(id) ON DELETE CASCADE,
-  FOREIGN KEY (receiver) REFERENCES users(id) ON DELETE CASCADE
+  sender     VARCHAR(100) NOT NULL,
+  receiver   VARCHAR(100) NOT NULL,
+  text       TEXT         NOT NULL,
+  date_envoi TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- =====================
+-- PAIEMENTS (Stripe)
+-- =====================
+CREATE TABLE IF NOT EXISTS paiements (
+  id                INT AUTO_INCREMENT PRIMARY KEY,
+  passager_id       INT           NOT NULL,
+  trip_id           INT           NOT NULL,
+  stripe_session_id VARCHAR(255)  NOT NULL,
+  montant           DECIMAL(10,2) NOT NULL,
+  statut            VARCHAR(50)   DEFAULT 'payé',
+  created_at        TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (passager_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (trip_id)     REFERENCES trips(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- =====================
+-- TICKETS (Support)
+-- =====================
+CREATE TABLE IF NOT EXISTS tickets (
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  user_id       INT          NOT NULL,
+  type          VARCHAR(30)  NOT NULL,
+  message       TEXT         NOT NULL,
+  statut        VARCHAR(20)  DEFAULT 'pending',
+  reponse_admin TEXT         DEFAULT NULL,
+  created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- Index utiles pour les performances
