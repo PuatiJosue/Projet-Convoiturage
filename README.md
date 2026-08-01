@@ -4,13 +4,16 @@ Application web de covoiturage : les conducteurs publient leurs trajets, les pas
 
 Le projet est né d'un besoin concret au Collège La Cité (campus d'Ottawa), où beaucoup d'étudiants font le même trajet chaque jour sans le savoir.
 
-> 🔗 **Démo en ligne** : _à venir_
+> 🔗 **Démo en ligne** : **[move-together-plum.vercel.app](https://move-together-plum.vercel.app)**
 > 📦 **Démarrage local en une commande** : `docker compose --env-file .env.docker up -d --build`
+>
+> ⏳ Le backend est hébergé sur un plan gratuit qui se met en veille : le tout premier chargement peut prendre ~50 s, le temps que le serveur se réveille.
 
 ---
 
 ## Sommaire
 
+- [Captures d'écran](#captures-décran)
 - [Fonctionnalités](#fonctionnalités)
 - [Stack technique](#stack-technique)
 - [Démarrage rapide (Docker)](#démarrage-rapide-docker)
@@ -22,6 +25,28 @@ Le projet est né d'un besoin concret au Collège La Cité (campus d'Ottawa), o�
 - [Base de données](#base-de-données)
 - [Tests](#tests)
 - [Déploiement](#déploiement)
+
+---
+
+## Captures d'écran
+
+### Espace passager
+
+| Trajets disponibles | Recherche de trajets |
+|:---:|:---:|
+| ![Trajets disponibles](docs/dashboard-passager1.png) | ![Recherche de trajets](docs/recherche-carte.png) |
+
+### Espace conducteur & administration
+
+| Statistiques conducteur | Tableau de bord administrateur |
+|:---:|:---:|
+| ![Statistiques conducteur](docs/stats-conducteur.png) | ![Tableau de bord administrateur](docs/dashboard-admin.png) |
+
+### Paiement & page d'accueil
+
+| Paiement sécurisé (Stripe Checkout) | Page d'accueil |
+|:---:|:---:|
+| ![Paiement Stripe](docs/paiement-stripe1.png) | ![Page d'accueil](docs/accueil.png) |
 
 ---
 
