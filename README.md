@@ -9,10 +9,22 @@ Le projet est né d'un besoin concret au Collège La Cité (campus d'Ottawa), o�
 >
 > ⏳ Le backend est hébergé sur un plan gratuit qui se met en veille : le tout premier chargement peut prendre ~50 s, le temps que le serveur se réveille.
 
+## 🔑 Comptes de démonstration
+
+Testez l'application **sans inscription** — ces comptes contiennent déjà des trajets, des réservations et des statistiques :
+
+| Rôle | Email | Mot de passe |
+|---|---|---|
+| 🧍 Passagère | `demo.passager@movetogether.ca` | `Demo1234!` |
+| 🚗 Conducteur | `demo.conducteur@movetogether.ca` | `Demo1234!` |
+
+Connectez-vous en **conducteur** pour gérer les réservations reçues et voir les statistiques de revenus, ou en **passagère** pour parcourir les trajets, réserver et suivre vos réservations.
+
 ---
 
 ## Sommaire
 
+- [Comptes de démonstration](#-comptes-de-démonstration)
 - [Captures d'écran](#captures-décran)
 - [Fonctionnalités](#fonctionnalités)
 - [Stack technique](#stack-technique)
