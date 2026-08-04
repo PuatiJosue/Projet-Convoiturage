@@ -32,6 +32,9 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# ...sauf le modèle, qui ne contient que des placeholders et documente
+# les variables attendues pour quiconque clone le dépôt.
+!.env.example
 
 # logs de dev (générés localement, aucun intérêt dans le dépôt)
 *.log
